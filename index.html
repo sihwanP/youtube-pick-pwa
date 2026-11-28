@@ -407,6 +407,41 @@ pre.code{
 .export-note{margin-top:11px;font-size:11px;color:var(--txt-3);line-height:1.6}
 .export-note b{color:var(--txt-2)}
 
+/* ---------- channel avatar fetcher (YouTube Data API) ---------- */
+.av-lead{font-size:12.5px;line-height:1.68;color:var(--txt-2)}
+.av-lead b{color:#fff;font-weight:800}
+.av-lead em{font-style:normal;color:#7dd3fc;font-weight:700}
+.keybox{display:flex;gap:8px;margin-top:13px}
+.keybox input{
+  flex:1;min-width:0;height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line-2);
+  background:rgba(2,5,12,.6);font-size:12.5px;font-weight:600;outline:none;transition:.18s;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.01em;
+}
+.keybox input:focus{border-color:rgba(56,189,248,.6);background:rgba(2,5,12,.82)}
+.keybox input::placeholder{color:var(--txt-3);font-family:var(--font);letter-spacing:-.01em}
+.keybox .btn{height:40px;flex:none}
+.av-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:11px;font-weight:700;color:var(--txt-3)}
+.av-meta .kstate{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.av-meta .kstate i{width:6px;height:6px;border-radius:50%;background:#64748b;flex:none}
+.av-meta .kstate.on{color:#8ef0c3}
+.av-meta .kstate.on i{background:#41e3a0;box-shadow:0 0 8px #41e3a0}
+.av-meta .av-count{font-variant-numeric:tabular-nums}
+.av-meta .av-count b{color:var(--txt-2);font-weight:800}
+.av-status{
+  margin-top:12px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(0,0,0,.24);font-size:12px;font-weight:600;color:var(--txt-2);line-height:1.6;
+  min-height:42px;font-variant-numeric:tabular-nums;word-break:break-word;
+}
+.av-status b{color:#fff;font-weight:800}
+.av-status.ok{color:#8ef0c3;border-color:rgba(65,227,160,.3);background:rgba(65,227,160,.06)}
+.av-status.err{color:#a9d9ff;border-color:rgba(56,189,248,.34);background:rgba(56,189,248,.07)}
+.av-status.busy{color:#a9d9ff;border-color:rgba(56,189,248,.28)}
+.av-status .raw{display:block;margin-top:5px;font-size:10.5px;font-weight:600;color:var(--txt-3);word-break:break-word}
+.steps-note{margin:9px 0 0;font-size:11px;line-height:1.65;color:var(--txt-3)}
+.steps-note b{color:var(--txt-2);font-weight:700}
+.steps a{color:#7dd3fc;text-decoration:underline;text-underline-offset:2px}
+.chart-tools #avatarBtn{flex:none}
+
 /* ---------- toast / tooltip ---------- */
 #toast{
   position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:90;
@@ -609,6 +644,10 @@ pre.code{color:#bcd4f5;background:rgba(2,5,12,.6)}
           <input type="search" id="searchChannels" placeholder="채널 검색" autocomplete="off">
         </div>
         <span class="tip-hint">막대를 누르면 아래에서 비중을 조정할 수 있어요</span>
+        <button class="btn sm" id="avatarBtn" title="YouTube Data API 키로 실제 채널 프로필 사진 불러오기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.7"/><path d="M4.4 20c1.5-3.7 4.2-5.5 7.6-5.5s6.1 1.8 7.6 5.5"/></svg>
+          채널 프사 불러오기
+        </button>
       </div>
       <div class="bars" id="barList"></div>
       <button class="more" id="barMore" hidden></button>
@@ -747,6 +786,45 @@ pre.code{color:#bcd4f5;background:rgba(2,5,12,.6)}
   </div>
 </dialog>
 
+<!-- 채널 프사 (YouTube Data API) -->
+<dialog id="avatarDlg" aria-labelledby="avTitle">
+  <div class="dlg-head">
+    <h3 id="avTitle">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c1.4-3.6 4.1-5.4 7.5-5.4S18.1 16.4 19.5 20"/></svg>
+      채널 프사 불러오기
+    </h3>
+    <button class="x" data-close aria-label="닫기">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="av-lead">YouTube Data API v3 키를 넣으면 채널 ID로 실제 프로필 사진을 받아와 막대 왼쪽에 보여 줘요. 키는 <b>이 기기의 브라우저(localStorage)</b>에만 저장되고, <em>googleapis.com</em>으로만 직접 요청해요. 깃허브나 다른 서버로는 전송되지 않아요.</p>
+    <div class="keybox">
+      <input type="password" id="apiKeyInput" placeholder="YouTube Data API v3 키 (AIza…)" autocomplete="off" spellcheck="false" aria-label="YouTube Data API v3 키">
+      <button class="btn sm" id="apiKeyToggle" aria-label="키 보기">보기</button>
+    </div>
+    <div class="av-meta">
+      <span class="kstate off" id="apiKeyState"><i></i>저장된 키 없음</span>
+      <span class="av-count" id="avCount"></span>
+    </div>
+    <div class="av-status" id="avStatus" role="status"></div>
+    <details class="steps">
+      <summary>API 키 만드는 방법 (3분)</summary>
+      <ol>
+        <li><b>console.cloud.google.com</b> → 프로젝트 만들기/선택</li>
+        <li>‘API 및 서비스’ → 라이브러리 → <b>YouTube Data API v3</b> → 사용 설정</li>
+        <li>‘사용자 인증 정보’ → <b>사용자 인증 정보 만들기</b> → API 키</li>
+        <li>만들어진 키(<code>AIza…</code>)를 위 칸에 붙여넣고 <b>저장</b> → <b>프사 가져오기</b></li>
+      </ol>
+      <p class="steps-note">키는 이 브라우저에만 저장돼요. 무료 할당량은 하루 10,000유닛이고, 채널 50개 조회가 1유닛이라 프사 불러오기에는 거의 쓰이지 않아요. 키에 ‘웹사이트 제한’을 걸었다면 <b>sihwanp.github.io</b>를 허용해 주세요.</p>
+    </details>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn ghost sm left" id="avClear">저장된 프사 지우기</button>
+    <button class="btn ghost sm" id="avForgetKey">키 삭제</button>
+    <button class="btn sm" id="avSaveKey">저장</button>
+    <button class="btn btn-primary sm" id="avFetch">프사 가져오기</button>
+  </div>
+</dialog>
+
 <div id="toast"><span class="tdot"></span><span id="toastMsg"></span></div>
 <div id="tip" role="tooltip"></div>
 
@@ -879,6 +957,209 @@ if (EMBEDDED && Array.isArray(EMBEDDED.channels)) {
   for (const c of EMBEDDED.channels) if (c && c[2]) AVATAR_MAP.set(c[0], c[2]);
 }
 function avatarFor(name, pair) { return AVATAR_MAP.get(name) || avatarUrl(name, pair); }
+
+/* ============================================================
+   channel avatars — YouTube Data API v3
+   키와 프사는 이 기기의 localStorage에만 저장됩니다.
+   (yt_pick_api_key / yt_pick_avatars)
+   ============================================================ */
+const API_KEY_STORE = "yt_pick_api_key";
+const AVATAR_STORE = "yt_pick_avatars";
+const API_AVATARS = new Map();       // channelId(UC…) -> thumbnail url
+let avatarFetchBusy = false;
+let avStatus = { msg: "", kind: "" };
+
+function ytKey() {
+  try { return (localStorage.getItem(API_KEY_STORE) || "").trim(); } catch (e) { return ""; }
+}
+function setYtKey(v) {
+  const key = String(v == null ? "" : v).trim();
+  try {
+    if (key) localStorage.setItem(API_KEY_STORE, key);
+    else localStorage.removeItem(API_KEY_STORE);
+  } catch (e) { }
+  syncAvatarPanel();
+  return key;
+}
+function loadApiAvatars() {
+  try {
+    const raw = localStorage.getItem(AVATAR_STORE);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object") return;
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v === "string" && /^https?:\/\//.test(v)) API_AVATARS.set(k, v);
+    }
+  } catch (e) { }
+}
+function persistAvatars() {
+  try {
+    localStorage.setItem(AVATAR_STORE, JSON.stringify(Object.fromEntries(API_AVATARS)));
+    return true;
+  } catch (e) { return false; }
+}
+function ucIdOf(v) {
+  const m = String(v || "").match(/UC[\w-]{20,}/);
+  return m ? m[0] : "";
+}
+function apiAvatarFor(key) {
+  const id = ucIdOf(key);
+  return id && API_AVATARS.has(id) ? API_AVATARS.get(id) : "";
+}
+function avatarSrcFor(key, name, pair) {
+  return apiAvatarFor(key) || AVATAR_MAP.get(name) || avatarUrl(name, pair);
+}
+/* 아직 프사가 없는 UC 채널 ID를 시청 많은 순으로 */
+function avatarTargets(records, limit) {
+  const counts = new Map();
+  for (const r of (records || [])) {
+    const id = ucIdOf(r.key) || ucIdOf(r.url);
+    if (!id || API_AVATARS.has(id)) continue;
+    counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit == null ? Infinity : limit)
+    .map(x => x[0]);
+}
+function paintAvatars() {
+  const agg = aggregate(filteredRecords());
+  const byKey = new Map(agg.map(a => [a.key, a]));
+  $$("#barList .bar-row").forEach(row => {
+    const a = byKey.get(row.dataset.key);
+    const img = row.querySelector(".av img");
+    if (a && img) img.src = avatarSrcFor(a.key, a.name, a.pair);
+  });
+  const top = agg[0];
+  const kpiImg = $("#kpis .kpi.top-ch .av img");
+  if (top && kpiImg) kpiImg.src = avatarSrcFor(top.key, top.name, top.pair);
+  const entries = state.algoEntries || [];
+  $$("#algoList .algo-row").forEach(row => {
+    const e = entries.find(x => x.key === row.dataset.key);
+    const img = row.querySelector(".av img");
+    if (e && img) img.src = avatarSrcFor(e.key, e.name, e.pair);
+  });
+}
+function setAvStatus(msg, kind) {
+  avStatus = { msg: msg || "", kind: kind || "" };
+  const el = $("#avStatus");
+  if (!el) return;
+  el.className = "av-status" + (kind ? " " + kind : "");
+  el.innerHTML = msg || "";
+}
+function syncAvatarPanel() {
+  const key = ytKey();
+  const input = $("#apiKeyInput");
+  if (input && document.activeElement !== input) input.value = key;
+  const st = $("#apiKeyState");
+  if (st) {
+    st.className = "kstate " + (key ? "on" : "off");
+    st.innerHTML = `<i></i>${key ? "키 저장됨 · 이 기기" : "저장된 키 없음"}`;
+  }
+  const cnt = $("#avCount");
+  if (cnt) {
+    const missing = avatarTargets(state.records, Infinity).length;
+    cnt.innerHTML = `프사 <b>${fmtNum(API_AVATARS.size)}</b>개 · 남은 채널 <b>${fmtNum(missing)}</b>개`;
+  }
+}
+function apiErrorText(e) {
+  const msg = String((e && e.message) || "");
+  const st = e && e.status;
+  if (/API key not valid|API_KEY_INVALID|invalid.*api.*key/i.test(msg)) return "API 키가 올바르지 않아요. 키를 다시 확인해 주세요.";
+  if (/has not been used in project|is disabled|SERVICE_DISABLED/i.test(msg)) return "이 키의 프로젝트에서 YouTube Data API v3가 켜져 있지 않아요. Google Cloud 콘솔에서 ‘사용 설정’을 눌러 주세요.";
+  if (/quota/i.test(msg)) return "오늘의 무료 할당량을 모두 썼어요. 내일 다시 시도해 주세요.";
+  if (/referer|referrer|restriction|blocked|IP address/i.test(msg)) return "키에 걸린 제한(웹사이트·IP) 때문에 막혔어요. Google Cloud 콘솔의 키 제한을 확인해 주세요.";
+  if (st === 400 || st === 403) return "Google이 요청을 거절했어요. 키와 API 사용 설정을 확인해 주세요.";
+  if (st >= 500) return "Google 서버가 잠시 응답하지 않아요. 잠시 후 다시 시도해 주세요.";
+  return "채널 정보를 불러오지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.";
+}
+/* 50개씩 묶어 channels.list 호출 — 성공한 배치마다 바로 저장·반영 */
+async function fetchChannelAvatars(ids, key, onProgress) {
+  const CHUNK = 50;
+  let got = 0;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const batch = ids.slice(i, i + CHUNK);
+    const url = "https://www.googleapis.com/youtube/v3/channels?part=snippet&maxResults=50"
+      + "&id=" + encodeURIComponent(batch.join(","))
+      + "&key=" + encodeURIComponent(key);
+    let res;
+    try { res = await fetch(url, { cache: "no-store" }); }
+    catch (e) { const err = new Error("network"); err.status = 0; throw err; }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = new Error(String((data && data.error && data.error.message) || ("HTTP " + res.status)).slice(0, 240));
+      err.status = res.status;
+      throw err;
+    }
+    const items = (data && Array.isArray(data.items)) ? data.items : [];
+    for (const it of items) {
+      const th = (it && it.snippet && it.snippet.thumbnails) || {};
+      const pick = th.medium || th.high || th.default;
+      const u = pick && pick.url ? String(pick.url).replace(/^http:/, "https:") : "";
+      if (it && it.id && u) { API_AVATARS.set(it.id, u); got++; }
+    }
+    persistAvatars();
+    paintAvatars();
+    if (onProgress) onProgress(Math.min(i + CHUNK, ids.length), ids.length, got);
+    if (i + CHUNK < ids.length) await new Promise(r => setTimeout(r, 120));
+  }
+  return { got };
+}
+async function runAvatarFetch(source) {
+  if (avatarFetchBusy) return;
+  const input = $("#apiKeyInput");
+  const typed = (input && input.value.trim()) || ytKey();
+  if (!typed) {
+    setAvStatus("먼저 YouTube Data API v3 키를 넣어 주세요.", "err");
+    if (input) input.focus();
+    return;
+  }
+  setYtKey(typed);
+  const ids = avatarTargets(state.records, source === "auto" ? 50 : 300);
+  if (!ids.length) {
+    setAvStatus("지금 채널들의 프사는 이미 다 불러왔어요. 새 시청 기록을 올리면 새 채널만 다시 불러와요.", "ok");
+    return;
+  }
+  avatarFetchBusy = true;
+  const btn = $("#avFetch");
+  const label = btn ? btn.innerHTML : "";
+  if (btn) { btn.disabled = true; btn.textContent = "불러오는 중…"; }
+  setAvStatus(`채널 ${fmtNum(ids.length)}개의 프사를 불러오는 중…`, "busy");
+  try {
+    const r = await fetchChannelAvatars(ids, ytKey(), (done, total, got) => {
+      setAvStatus(`채널 ${fmtNum(total)}개 중 ${fmtNum(done)}개 확인 · 프사 <b>${fmtNum(got)}</b>개 저장`, "busy");
+    });
+    setAvStatus(r.got
+      ? `프사 <b>${fmtNum(r.got)}</b>개를 새로 저장했어요. 이 기기에만 저장되니 다음에 열어도 그대로 보여요.`
+      : "Google에서 돌려준 채널 중 프사가 있는 채널이 없었어요. 삭제·비공개된 채널일 수 있어요.", r.got ? "ok" : "");
+    if (source === "auto") toast(r.got ? `채널 프사 ${fmtNum(r.got)}개를 자동으로 불러왔어요` : "새 채널 프사를 찾지 못했어요");
+    else if (r.got) toast(`채널 프사 ${fmtNum(r.got)}개 불러왔어요`);
+  } catch (e) {
+    const raw = (e && e.message && e.status) ? `<span class="raw">${esc(e.message)}</span>` : "";
+    setAvStatus(esc(apiErrorText(e)) + raw, "err");
+    if (source === "auto") toast(apiErrorText(e), "err");
+  } finally {
+    avatarFetchBusy = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = label; }
+    syncAvatarPanel();
+  }
+}
+function autoFetchAvatars() {
+  if (!ytKey() || avatarFetchBusy) return;
+  if (!avatarTargets(state.records, 50).length) return;
+  runAvatarFetch("auto");
+}
+function openAvatarDialog() {
+  syncAvatarPanel();
+  if (!avStatus.msg) {
+    setAvStatus(ytKey()
+      ? "키가 저장돼 있어요. ‘프사 가져오기’를 누르면 지금 채널들의 프사를 불러와요."
+      : "YouTube Data API v3 키를 넣으면 실제 채널 프사가 막대 왼쪽에 나타나요.", "");
+  }
+  const dlg = $("#avatarDlg");
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
 function recordsFromEmbedded(p) {
   const out = [];
   const chs = p.channels || [], days = p.days || [];
@@ -1147,7 +1428,7 @@ function aggregate(recs) {
     let a = map.get(r.key);
     if (!a) {
       const sampleMeta = SAMPLE_BY_KEY[r.key] || SAMPLE_BY_NAME[r.channel];
-      a = { key: r.key, name: r.channel, url: r.url, pair: sampleMeta ? sampleMeta.pair : PALETTE[hashStr(r.key) % PALETTE.length], avatar: AVATAR_MAP.get(r.channel) || null, count: 0, minutes: 0, last: 0, titles: new Set() };
+      a = { key: r.key, name: r.channel, url: r.url, pair: sampleMeta ? sampleMeta.pair : PALETTE[hashStr(r.key) % PALETTE.length], avatar: apiAvatarFor(r.key) || AVATAR_MAP.get(r.channel) || null, count: 0, minutes: 0, last: 0, titles: new Set() };
       map.set(r.key, a);
     }
     a.count++;
@@ -1214,7 +1495,7 @@ function renderKpis(recs, agg) {
   if (top) {
     topCard = `
     <div class="kpi top-ch">
-      <span class="av"><img src="${avatarFor(top.name, top.pair)}" alt=""></span>
+      <span class="av"><img src="${avatarSrcFor(top.key, top.name, top.pair)}" alt=""></span>
       <div style="min-width:0;flex:1">
         <div class="kpi-top">${ICON.star}<span>최다 시청 채널</span></div>
         <div class="kpi-val" title="${esc(top.name)}">${esc(top.name)}</div>
@@ -1519,7 +1800,7 @@ function renderAlgo(agg) {
       : `<div class="ar-cur">현재 ${fmtPct(e.currentShare)} · ${fmtNum(e.count)}회</div>`;
     return `<div class="algo-row ${v <= 0 ? "zero" : ""}" data-key="${esc(e.key)}" style="--c1:${c1};--c2:${c2}">
       <div class="ar-id">
-        <span class="av"><img src="${avatarFor(e.name, e.pair)}" alt=""></span>
+        <span class="av"><img src="${avatarSrcFor(e.key, e.name, e.pair)}" alt=""></span>
         <div style="min-width:0">
           <div class="ar-name"><span style="overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>${link}</div>
           ${cur}
@@ -1687,6 +1968,7 @@ async function handleFile(file) {
     if (!saved) setUpStatus(`분석은 끝났지만 이 브라우저에 저장하지 못했어요. 새로고침하면 기본 기록으로 돌아갑니다.`, "err");
     setTimeout(() => { if ($("#uploadDlg").open) $("#uploadDlg").close(); }, 900);
     toast(`시청 기록 ${fmtNum(parsed.records.length)}건 분석 완료`);
+    autoFetchAvatars();
   } catch (err) {
     setUpStatus(err && err.message ? err.message : "파일을 처리하지 못했어요.", "err");
   }
@@ -1923,6 +2205,45 @@ function bindEvents() {
   });
   $("#exportBtn").addEventListener("click", openExport);
 
+  // channel avatars — YouTube Data API
+  $("#avatarBtn").addEventListener("click", openAvatarDialog);
+  $("#avFetch").addEventListener("click", () => runAvatarFetch("manual"));
+  $("#avSaveKey").addEventListener("click", () => {
+    const k = ($("#apiKeyInput").value || "").trim();
+    setYtKey(k);
+    setAvStatus(k
+      ? "키를 이 기기에 저장했어요. ‘프사 가져오기’를 누르면 프사를 받아와요."
+      : "저장된 키가 없어요. 키를 붙여넣고 저장해 주세요.", k ? "ok" : "");
+  });
+  $("#avForgetKey").addEventListener("click", () => {
+    $("#apiKeyInput").value = "";
+    setYtKey("");
+    setAvStatus("저장된 API 키를 지웠어요. 이미 받아 둔 프사는 그대로 남아 있어요.", "");
+  });
+  $("#avClear").addEventListener("click", () => {
+    API_AVATARS.clear();
+    try { localStorage.removeItem(AVATAR_STORE); } catch (e) { }
+    paintAvatars();
+    syncAvatarPanel();
+    setAvStatus("저장된 프사를 모두 지웠어요. 다시 ‘프사 가져오기’를 누르면 복구돼요.", "");
+    toast("저장된 채널 프사를 지웠어요");
+  });
+  $("#apiKeyToggle").addEventListener("click", () => {
+    const inp = $("#apiKeyInput");
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    $("#apiKeyToggle").textContent = show ? "가리기" : "보기";
+    $("#apiKeyToggle").setAttribute("aria-label", show ? "키 가리기" : "키 보기");
+  });
+  $("#apiKeyInput").addEventListener("change", () => {
+    const k = ($("#apiKeyInput").value || "").trim();
+    if (k) setYtKey(k);
+  });
+  $("#avatarDlg").addEventListener("close", () => {
+    if ($("#apiKeyInput").type === "text") $("#apiKeyInput").type = "password";
+    if ($("#apiKeyToggle")) $("#apiKeyToggle").textContent = "보기";
+  });
+
   // export dialog
   $("#exTabs").addEventListener("click", e => {
     const b = e.target.closest("button[data-tab]");
@@ -2033,6 +2354,7 @@ async function refreshFromServer() {
 async function init() {
   bindEvents();
   bindBarHover();
+  loadApiAvatars();
   const prefs = loadPrefs();
   state.sample = makeSample();
   state.real = embeddedSet();

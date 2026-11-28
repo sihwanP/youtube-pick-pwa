@@ -16,6 +16,18 @@ https://sihwanp.github.io/youtube-pick-pwa/
 2. ‘기록’ 형식을 **JSON**으로 바꿔 내보내고 ZIP을 풉니다
 3. 앱에서 **기록 올리기**를 누르고 `watch-history.json`(또는 `시청 기록.json`)을 선택
 
+## 채널 프로필 사진 불러오기 (선택)
+
+채널 이름 첫 글자 대신 실제 유튜브 프사로 보고 싶다면:
+
+1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials)에서 프로젝트를 만들고 **YouTube Data API v3**를 사용 설정
+2. **API 키**를 만들어 복사
+3. 앱의 **채널 프사 불러오기** → 키 붙여넣기 → **저장** → **프사 가져오기**
+
+- 키는 `localStorage`의 `yt_pick_api_key`, 받아온 프사는 `yt_pick_avatars`에 **이 기기에서만** 저장됩니다. 저장소나 다른 서버로 보내지 않고, `googleapis.com`에만 직접 요청합니다.
+- 새 시청 기록을 올리면 키가 저장돼 있을 때 상위 50개 채널의 프사를 자동으로 채워 줍니다.
+- 채널 URL이 `@핸들` 형식이면 채널 ID(`UC…`)가 없어 프사를 가져오지 못합니다(이름 첫 글자 표시).
+
 ## 개인정보
 
 - 이 저장소와 웹앱에는 **어떤 시청 기록도 들어 있지 않습니다.** 처음 열면 샘플 데이터가 보입니다.
