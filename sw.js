@@ -2,7 +2,7 @@
    앱 껍데기(index.html·아이콘·매니페스트)만 캐시합니다.
    시청 기록 파일은 브라우저(IndexedDB)에만 저장되며 여기로 오지 않습니다. */
 
-const VERSION = "yt-pick-v2";
+const VERSION = "yt-pick-v3";
 const PRECACHE = [
   "./",
   "./index.html",

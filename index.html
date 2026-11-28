@@ -442,6 +442,40 @@ pre.code{
 .steps a{color:#7dd3fc;text-decoration:underline;text-underline-offset:2px}
 .chart-tools #avatarBtn{flex:none}
 
+/* ---------- channel links & 새 영상 배지 ---------- */
+.av{overflow:visible}
+.av img{border-radius:50%}
+a.av{display:block;cursor:pointer;transition:box-shadow .18s}
+a.av:hover,a.av:focus-visible{box-shadow:0 0 0 2px rgba(125,211,252,.6),0 8px 18px -10px rgba(0,0,0,.9)}
+.upd{
+  position:absolute;right:-3px;bottom:-4px;z-index:3;pointer-events:none;
+  display:inline-flex;align-items:center;gap:2.5px;height:13px;padding:0 4px 0 3px;
+  border-radius:999px;background:#ef4444;color:#fff;
+  font-size:7.5px;font-weight:900;letter-spacing:.015em;line-height:1;white-space:nowrap;
+  box-shadow:0 0 0 1.5px #050811,0 2px 6px rgba(239,68,68,.5);
+  animation:updRing 1.9s ease-out infinite;
+}
+.upd .upd-dot{width:3.5px;height:3.5px;border-radius:50%;background:#fff;flex:none;box-shadow:0 0 4px rgba(255,255,255,.95);animation:updBlink 1.15s ease-in-out infinite}
+@keyframes updRing{0%{box-shadow:0 0 0 1.5px #050811,0 0 0 0 rgba(239,68,68,.65)}70%{box-shadow:0 0 0 1.5px #050811,0 0 0 5px rgba(239,68,68,0)}100%{box-shadow:0 0 0 1.5px #050811,0 0 0 0 rgba(239,68,68,0)}}
+@keyframes updBlink{0%,100%{opacity:1}50%{opacity:.4}}
+.ar-id .av .upd,.kpi.top-ch .av .upd{font-size:7px;height:12px;padding:0 3.5px 0 2.5px;right:-2px;bottom:-3px}
+@media (prefers-reduced-motion:reduce){.upd,.upd .upd-dot{animation:none}}
+.kpi.top-ch .av{flex:none}
+.kpi.top-ch .kpi-val a{color:inherit;display:block;overflow:hidden;text-overflow:ellipsis}
+.kpi.top-ch .kpi-val a:hover{text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px}
+a.ar-name{min-width:0;color:inherit}
+a.ar-name>svg{width:11px;height:11px;opacity:.35;flex:none;transition:opacity .16s}
+a.ar-name:hover>svg{opacity:.9}
+a.ar-name:hover span{text-decoration:underline;text-decoration-color:rgba(255,255,255,.3);text-underline-offset:3px}
+.upd-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px;font-size:11px;font-weight:700;color:var(--txt-3)}
+.upd-opt{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;white-space:nowrap}
+.upd-opt input{width:14px;height:14px;accent-color:#ef4444;cursor:pointer;margin:0}
+.upd-status{flex:1;min-width:110px;text-align:right;font-weight:600;color:var(--txt-3);font-variant-numeric:tabular-nums;line-height:1.45}
+.upd-status.ok{color:#8ef0c3}
+.upd-status.err{color:#a9d9ff}
+.upd-status.busy{color:#a9d9ff}
+@media (max-width:420px){.upd-status{text-align:left;flex-basis:100%}}
+
 /* ---------- toast / tooltip ---------- */
 #toast{
   position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:90;
@@ -806,6 +840,11 @@ pre.code{color:#bcd4f5;background:rgba(2,5,12,.6)}
       <span class="av-count" id="avCount"></span>
     </div>
     <div class="av-status" id="avStatus" role="status"></div>
+    <div class="upd-row">
+      <label class="upd-opt"><input type="checkbox" id="updToggle" checked><span>새 영상 배지</span></label>
+      <button class="btn ghost sm" id="updCheck">새 영상 확인</button>
+      <span class="upd-status" id="updStatus"></span>
+    </div>
     <details class="steps">
       <summary>API 키 만드는 방법 (3분)</summary>
       <ol>
@@ -814,7 +853,7 @@ pre.code{color:#bcd4f5;background:rgba(2,5,12,.6)}
         <li>‘사용자 인증 정보’ → <b>사용자 인증 정보 만들기</b> → API 키</li>
         <li>만들어진 키(<code>AIza…</code>)를 위 칸에 붙여넣고 <b>저장</b> → <b>프사 가져오기</b></li>
       </ol>
-      <p class="steps-note">키는 이 브라우저에만 저장돼요. 무료 할당량은 하루 10,000유닛이고, 채널 50개 조회가 1유닛이라 프사 불러오기에는 거의 쓰이지 않아요. 키에 ‘웹사이트 제한’을 걸었다면 <b>sihwanp.github.io</b>를 허용해 주세요.</p>
+      <p class="steps-note">키는 이 브라우저에만 저장돼요. 무료 할당량은 하루 10,000유닛이고, 채널 50개 조회가 1유닛이라 프사 불러오기에는 거의 쓰이지 않아요. 새 영상 확인은 채널당 1유닛이고 20분 동안 결과를 기억해요. 키에 ‘웹사이트 제한’을 걸었다면 <b>sihwanp.github.io</b>를 허용해 주세요.</p>
     </details>
   </div>
   <div class="dlg-foot">
@@ -1002,6 +1041,18 @@ function ucIdOf(v) {
   const m = String(v || "").match(/UC[\w-]{20,}/);
   return m ? m[0] : "";
 }
+/* 채널 아바타·이름을 누를 때 열 유튜브 채널 주소 (없으면 빈 문자열) */
+function channelHref(url, key) {
+  const u = String(url || "").trim().replace(/^http:/, "https:");
+  if (/^https:\/\/(www\.|m\.)?youtube\.com\/(channel\/|@|c\/|user\/)/.test(u)) return u;
+  if (/^https:\/\/youtu\.be\//.test(u)) return "";
+  const k = String(key || "").trim();
+  if (/^UC[\w-]{20,}$/.test(k)) return "https://www.youtube.com/channel/" + k;
+  if (/^@[\w가-힣._-]{1,60}$/.test(k)) return "https://www.youtube.com/" + k;
+  const h = u.match(/youtube\.com\/@([\w가-힣._-]+)/);
+  if (h) return "https://www.youtube.com/@" + h[1];
+  return "";
+}
 function apiAvatarFor(key) {
   const id = ucIdOf(key);
   return id && API_AVATARS.has(id) ? API_AVATARS.get(id) : "";
@@ -1039,6 +1090,7 @@ function paintAvatars() {
     const img = row.querySelector(".av img");
     if (e && img) img.src = avatarSrcFor(e.key, e.name, e.pair);
   });
+  paintUpdates();
 }
 function setAvStatus(msg, kind) {
   avStatus = { msg: msg || "", kind: kind || "" };
@@ -1134,6 +1186,7 @@ async function runAvatarFetch(source) {
       : "Google에서 돌려준 채널 중 프사가 있는 채널이 없었어요. 삭제·비공개된 채널일 수 있어요.", r.got ? "ok" : "");
     if (source === "auto") toast(r.got ? `채널 프사 ${fmtNum(r.got)}개를 자동으로 불러왔어요` : "새 채널 프사를 찾지 못했어요");
     else if (r.got) toast(`채널 프사 ${fmtNum(r.got)}개 불러왔어요`);
+    refreshUpdates({ silent: true });
   } catch (e) {
     const raw = (e && e.message && e.status) ? `<span class="raw">${esc(e.message)}</span>` : "";
     setAvStatus(esc(apiErrorText(e)) + raw, "err");
@@ -1151,6 +1204,7 @@ function autoFetchAvatars() {
 }
 function openAvatarDialog() {
   syncAvatarPanel();
+  syncUpdUI();
   if (!avStatus.msg) {
     setAvStatus(ytKey()
       ? "키가 저장돼 있어요. ‘프사 가져오기’를 누르면 지금 채널들의 프사를 불러와요."
@@ -1158,6 +1212,207 @@ function openAvatarDialog() {
   }
   const dlg = $("#avatarDlg");
   if (dlg && !dlg.open) dlg.showModal();
+}
+
+/* ============================================================
+   새 영상 배지 — YouTube Data API v3
+   채널 ID(UC…) → 업로드 재생목록(UU…)의 최신 영상을 확인해
+   마지막 시청 시각보다 새로우면 아바타 오른쪽 아래에 표시합니다.
+   (yt_pick_updates / yt_pick_upd_badge)
+   ============================================================ */
+const UPD_STORE = "yt_pick_updates";
+const UPD_PREF = "yt_pick_upd_badge";
+const UPD_TTL = 20 * 60 * 1000;   // 20분 캐시 (할당량 절약)
+const UPD_MAX = 40;               // 한 번에 확인할 채널 수
+const UPD_CONCURRENCY = 3;
+const UPDATES = new Map();        // UC… -> {videoId, title, publishedAt, checkedAt, none}
+let LAST_WATCH = new Map();       // UC… -> 마지막 시청 시각(ms)
+let updBusy = false;
+
+function updBadgeEnabled() {
+  try { return localStorage.getItem(UPD_PREF) !== "0"; } catch (e) { return true; }
+}
+function loadUpdates() {
+  try {
+    const raw = localStorage.getItem(UPD_STORE);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object") return;
+    for (const [id, v] of Object.entries(obj)) {
+      if (!v || typeof v !== "object") continue;
+      UPDATES.set(id, {
+        videoId: typeof v.v === "string" ? v.v : "",
+        title: typeof v.t === "string" ? v.t : "",
+        publishedAt: typeof v.p === "string" ? v.p : "",
+        checkedAt: Number(v.c) || 0,
+        none: !!v.n
+      });
+    }
+  } catch (e) { }
+}
+function persistUpdates() {
+  try {
+    const obj = {};
+    for (const [id, v] of UPDATES) obj[id] = { v: v.videoId || "", t: v.title || "", p: v.publishedAt || "", c: v.checkedAt || 0, n: v.none ? 1 : 0 };
+    localStorage.setItem(UPD_STORE, JSON.stringify(obj));
+  } catch (e) { }
+}
+function refreshLastWatch() {
+  const m = new Map();
+  for (const r of (state.records || [])) {
+    const id = ucIdOf(r.key) || ucIdOf(r.url);
+    if (!id) continue;
+    const t = r.t instanceof Date ? r.t.getTime() : (typeof r.t === "number" ? r.t : Date.parse(r.t) || 0);
+    if (!t) continue;
+    if (!(m.get(id) >= t)) m.set(id, t);
+  }
+  LAST_WATCH = m;
+}
+/* 이 채널에 ‘새 영상’이 있나 — 마지막 시청 이후에 올라왔거나, 시청 기록이 없으면 48시간 이내 */
+function updateFor(key, url) {
+  if (!updBadgeEnabled()) return null;
+  const id = ucIdOf(key) || ucIdOf(url);
+  if (!id) return null;
+  const rec = UPDATES.get(id);
+  if (!rec || rec.none || !rec.publishedAt) return null;
+  const pub = Date.parse(rec.publishedAt);
+  if (!isFinite(pub)) return null;
+  const last = LAST_WATCH.get(id) || 0;
+  if (last) return pub > last + 60000 ? rec : null;
+  return Date.now() - pub <= 48 * 3600 * 1000 ? rec : null;
+}
+function countUpdates() {
+  const seen = new Set();
+  for (const el of document.querySelectorAll(".av[data-key]")) {
+    const id = ucIdOf(el.dataset.key) || ucIdOf(el.dataset.url);
+    if (!id || seen.has(id)) continue;
+    if (updateFor(el.dataset.key, el.dataset.url || "")) seen.add(id);
+  }
+  return seen.size;
+}
+/* 아바타(.av)마다 빨간 Update 배지를 붙이고/지웁니다 */
+function paintUpdates() {
+  $$(".av[data-key]").forEach(av => {
+    const hit = updateFor(av.dataset.key, av.dataset.url || "");
+    let b = av.querySelector(".upd");
+    if (!hit) {
+      if (b) b.remove();
+      av.classList.remove("has-upd");
+      return;
+    }
+    if (!b) {
+      b = document.createElement("span");
+      b.className = "upd";
+      b.innerHTML = '<span class="upd-dot"></span>Update';
+      av.appendChild(b);
+    }
+    b.title = hit.title ? `새 영상: ${hit.title} · ${fmtDate(ymd(new Date(hit.publishedAt)), true)}` : "새 영상이 올라왔어요";
+    av.classList.add("has-upd");
+  });
+  syncUpdUI();
+}
+function setUpdStatus(msg, kind) {
+  const el = $("#updStatus");
+  if (!el) return;
+  el.className = "upd-status" + (kind ? " " + kind : "");
+  el.innerHTML = msg || "";
+}
+function syncUpdUI() {
+  const tg = $("#updToggle");
+  if (tg) tg.checked = updBadgeEnabled();
+  const on = updBadgeEnabled();
+  if (!on) { setUpdStatus("새 영상 배지를 껔어요."); return; }
+  if (!ytKey()) { setUpdStatus("키를 저장하면 새 영상도 확인해요."); return; }
+  const n = countUpdates();
+  setUpdStatus(n ? `새 영상 있는 채널 ${fmtNum(n)}개 표시 중` : "새 영상 확인 완료 · 새 영상 없음", n ? "ok" : "");
+}
+/* 지금 화면에 보이는 채널(시청 많은 순) + 알고리즘 목록 */
+function updateTargets(limit) {
+  const weight = new Map();
+  const add = (key, url, w) => {
+    const id = ucIdOf(key) || ucIdOf(url);
+    if (!id) return;
+    weight.set(id, Math.max(weight.get(id) || 0, w || 0));
+  };
+  aggregate(filteredRecords()).forEach(a => add(a.key, a.url, a.count));
+  (state.algoEntries || []).forEach(e => add(e.key, e.url, 0));
+  return [...weight.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit || UPD_MAX).map(x => x[0]);
+}
+async function fetchLatestUpload(id, key) {
+  const url = "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=1"
+    + "&playlistId=" + encodeURIComponent("UU" + id.slice(2))
+    + "&key=" + encodeURIComponent(key);
+  let res;
+  try { res = await fetch(url, { cache: "no-store" }); }
+  catch (e) { const err = new Error("network"); err.status = 0; throw err; }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new Error(String((data && data.error && data.error.message) || ("HTTP " + res.status)).slice(0, 240));
+    err.status = res.status;
+    throw err;
+  }
+  const it = data && Array.isArray(data.items) ? data.items[0] : null;
+  const sn = (it && it.snippet) || {};
+  return {
+    videoId: sn.resourceId && sn.resourceId.videoId ? sn.resourceId.videoId : "",
+    title: typeof sn.title === "string" ? sn.title : "",
+    publishedAt: sn.publishedAt || (sn.contentDetails && sn.contentDetails.videoPublishedAt) || ""
+  };
+}
+async function refreshUpdates(opts) {
+  const force = !!(opts && opts.force);
+  if (updBusy) return { busy: true };
+  const key = ytKey();
+  if (!key) { syncUpdUI(); return { noKey: true }; }
+  const ids = updateTargets();
+  if (!ids.length) { paintUpdates(); return { none: true }; }
+  const now = Date.now();
+  const need = force ? ids.slice() : ids.filter(id => {
+    const c = UPDATES.get(id);
+    return !c || !c.checkedAt || now - c.checkedAt > UPD_TTL;
+  });
+  if (!need.length) {
+    paintUpdates();
+    setUpdStatus(`${fmtNum(ids.length)}개 채널 확인됨 · ${UPD_TTL / 60000}분마다 갱신`, countUpdates() ? "ok" : "");
+    return { cached: true, checked: 0 };
+  }
+  updBusy = true;
+  setUpdStatus(`새 영상 확인 중… 채널 ${fmtNum(need.length)}개`, "busy");
+  const queue = need.slice();
+  let failed = 0, fatal = null;
+  const worker = async () => {
+    while (queue.length && !fatal) {
+      const id = queue.shift();
+      try {
+        const up = await fetchLatestUpload(id, key);
+        UPDATES.set(id, { videoId: up.videoId, title: up.title, publishedAt: up.publishedAt, checkedAt: Date.now(), none: !up.publishedAt });
+      } catch (e) {
+        failed++;
+        const st = e && e.status;
+        if (st === 400 || st === 403 || st === 429) { fatal = e; queue.length = 0; }
+        else UPDATES.set(id, { videoId: "", title: "", publishedAt: "", checkedAt: Date.now(), none: true });
+      }
+      persistUpdates();
+      paintUpdates();
+      if (queue.length) await new Promise(r => setTimeout(r, 90));
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(UPD_CONCURRENCY, need.length) }, worker));
+  } finally {
+    updBusy = false;
+    persistUpdates();
+    paintUpdates();
+  }
+  if (fatal) {
+    setUpdStatus(esc(apiErrorText(fatal)), "err");
+  } else {
+    const n = countUpdates();
+    setUpdStatus(n
+      ? `새 영상 있는 채널 ${fmtNum(n)}개를 표시했어요${failed ? ` · ${fmtNum(failed)}개는 확인 못함` : ""}`
+      : `새 영상 확인 완료${failed ? ` · ${fmtNum(failed)}개는 확인 못함` : " · 새 영상 없음"}`, n ? "ok" : "");
+  }
+  return { checked: need.length - failed, failed };
 }
 
 function recordsFromEmbedded(p) {
@@ -1493,12 +1748,19 @@ function renderKpis(recs, agg) {
     </div>`;
   let topCard;
   if (top) {
+    const topHref = channelHref(top.url, top.key);
+    const topAv = `<img src="${avatarSrcFor(top.key, top.name, top.pair)}" alt="">`;
+    const topName = esc(top.name);
     topCard = `
     <div class="kpi top-ch">
-      <span class="av"><img src="${avatarSrcFor(top.key, top.name, top.pair)}" alt=""></span>
+      ${topHref
+        ? `<a class="av" href="${esc(topHref)}" target="_blank" rel="noopener noreferrer" data-key="${esc(top.key)}" data-url="${esc(top.url || "")}" title="${topName} — 채널 열기" aria-label="${topName} 채널 열기">${topAv}</a>`
+        : `<span class="av" data-key="${esc(top.key)}" data-url="${esc(top.url || "")}">${topAv}</span>`}
       <div style="min-width:0;flex:1">
         <div class="kpi-top">${ICON.star}<span>최다 시청 채널</span></div>
-        <div class="kpi-val" title="${esc(top.name)}">${esc(top.name)}</div>
+        <div class="kpi-val" title="${topName}">${topHref
+          ? `<a href="${esc(topHref)}" target="_blank" rel="noopener noreferrer">${topName}</a>`
+          : topName}</div>
         <span class="kpi-sub"><b>${fmtNum(top.count)}회</b> · ${fmtPct(top.countShare)}</span>
       </div>
     </div>`;
@@ -1539,13 +1801,18 @@ function renderBars(agg) {
   $("#barList").innerHTML = shown.map(a => {
     const i = rank(a) - 1;
     const [c1, c2] = a.pair;
-    const link = a.url && /^https?:\/\//.test(a.url)
-      ? `<a class="bname" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" title="${esc(a.name)} — 채널 열기">${esc(a.name)}</a>`
+    const href = channelHref(a.url, a.key);
+    const link = href
+      ? `<a class="bname" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(a.name)} — 채널 열기">${esc(a.name)}</a>`
       : `<span class="bname" title="${esc(a.name)}">${esc(a.name)}</span>`;
+    const avImg = `<img src="${a.avatar || avatarUrl(a.name, a.pair)}" alt="" loading="lazy">`;
+    const av = href
+      ? `<a class="av" href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-key="${esc(a.key)}" data-url="${esc(a.url || "")}" title="${esc(a.name)} — 채널 열기" aria-label="${esc(a.name)} 채널 열기">${avImg}</a>`
+      : `<span class="av" data-key="${esc(a.key)}" data-url="${esc(a.url || "")}">${avImg}</span>`;
     const val = state.metric === "count" ? `${fmtNum(a.count)}회` : fmtDur(a.minutes);
     return `<div class="bar-row" data-key="${esc(a.key)}" tabindex="0" role="button" aria-label="${esc(a.name)} ${val}, 비중 ${fmtPct(a.share)}" style="--c1:${c1};--c2:${c2};--w:${Math.max(a.value / max * 100, 1.5)}%">
       <span class="rank ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</span>
-      <span class="av"><img src="${a.avatar || avatarUrl(a.name, a.pair)}" alt="" loading="lazy"></span>
+      ${av}
       <span class="bmain">
         <span class="bline">${link}<span class="bstat">${val}</span><span class="bshare">${fmtPct(a.share)}</span></span>
         <span class="btrack"><span class="bfill"></span></span>
@@ -1582,7 +1849,7 @@ function bindBarHover() {
       <div class="tip-row"><span>예상 시간</span><b>${fmtDur(a.minutes)}</b></div>
       <div class="tip-row"><span>비중</span><b>${fmtPct(a.countShare)}</b></div>
       <div class="tip-row"><span>최근 시청</span><b>${last}</b></div>
-      ${a.url && /^https?:\/\//.test(a.url) ? `<div class="tip-note">클릭하면 채널이 열려요 ↗</div>` : `<div class="tip-note">클릭하면 아래에서 비중을 조정해요</div>`}`;
+      ${channelHref(a.url, a.key) ? `<div class="tip-note">채널 사진·이름을 누르면 유튜브 채널이 열려요 ↗</div>` : `<div class="tip-note">클릭하면 아래에서 비중을 조정해요</div>`}`;
     tip.classList.add("show");
     const pad = 14;
     let x = e.clientX + pad, y = e.clientY + pad;
@@ -1793,16 +2060,22 @@ function renderAlgo(agg) {
   list.innerHTML = entries.map(e => {
     const v = weightFor(e);
     const [c1, c2] = e.pair;
-    const link = e.url && /^https?:\/\//.test(e.url)
-      ? `<a class="lnk" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.name)} 채널 열기">${ICON.link}</a>` : "";
+    const href = channelHref(e.url, e.key);
+    const nameHtml = href
+      ? `<a class="ar-name" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(e.name)} — 채널 열기"><span style="overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>${ICON.link}</a>`
+      : `<div class="ar-name"><span style="overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span></div>`;
+    const avImg = `<img src="${avatarSrcFor(e.key, e.name, e.pair)}" alt="">`;
+    const av = href
+      ? `<a class="av" href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-key="${esc(e.key)}" data-url="${esc(e.url || "")}" title="${esc(e.name)} — 채널 열기" aria-label="${esc(e.name)} 채널 열기">${avImg}</a>`
+      : `<span class="av" data-key="${esc(e.key)}" data-url="${esc(e.url || "")}">${avImg}</span>`;
     const cur = e.custom
       ? `<div class="ar-cur">직접 추가한 ${e.kind === "topic" ? "주제" : "채널"}<span class="tag">${e.kind === "topic" ? "TOPIC" : "CHANNEL"}</span></div>`
       : `<div class="ar-cur">현재 ${fmtPct(e.currentShare)} · ${fmtNum(e.count)}회</div>`;
     return `<div class="algo-row ${v <= 0 ? "zero" : ""}" data-key="${esc(e.key)}" style="--c1:${c1};--c2:${c2}">
       <div class="ar-id">
-        <span class="av"><img src="${avatarSrcFor(e.key, e.name, e.pair)}" alt=""></span>
+        ${av}
         <div style="min-width:0">
-          <div class="ar-name"><span style="overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>${link}</div>
+          ${nameHtml}
           ${cur}
         </div>
         ${e.custom ? `<button class="ar-del" data-del="${esc(e.id)}" aria-label="${esc(e.name)} 삭제" title="삭제">×</button>` : ""}
@@ -1872,6 +2145,8 @@ function renderAll() {
   renderAlgo(agg);
   renderRangeMeta();
   renderSourceUI();
+  refreshLastWatch();
+  paintUpdates();
 }
 function renderRangeMeta() {
   const { from, to } = state.range;
@@ -1969,6 +2244,7 @@ async function handleFile(file) {
     setTimeout(() => { if ($("#uploadDlg").open) $("#uploadDlg").close(); }, 900);
     toast(`시청 기록 ${fmtNum(parsed.records.length)}건 분석 완료`);
     autoFetchAvatars();
+    refreshUpdates({ silent: true });
   } catch (err) {
     setUpStatus(err && err.message ? err.message : "파일을 처리하지 못했어요.", "err");
   }
@@ -2214,6 +2490,7 @@ function bindEvents() {
     setAvStatus(k
       ? "키를 이 기기에 저장했어요. ‘프사 가져오기’를 누르면 프사를 받아와요."
       : "저장된 키가 없어요. 키를 붙여넣고 저장해 주세요.", k ? "ok" : "");
+    if (k) refreshUpdates({ silent: true });
   });
   $("#avForgetKey").addEventListener("click", () => {
     $("#apiKeyInput").value = "";
@@ -2243,6 +2520,12 @@ function bindEvents() {
     if ($("#apiKeyInput").type === "text") $("#apiKeyInput").type = "password";
     if ($("#apiKeyToggle")) $("#apiKeyToggle").textContent = "보기";
   });
+  $("#updToggle").addEventListener("change", e => {
+    try { localStorage.setItem(UPD_PREF, e.target.checked ? "1" : "0"); } catch (err) { }
+    paintUpdates();
+    if (e.target.checked) refreshUpdates({ silent: true });
+  });
+  $("#updCheck").addEventListener("click", () => refreshUpdates({ force: true }));
 
   // export dialog
   $("#exTabs").addEventListener("click", e => {
@@ -2355,6 +2638,7 @@ async function init() {
   bindEvents();
   bindBarHover();
   loadApiAvatars();
+  loadUpdates();
   const prefs = loadPrefs();
   state.sample = makeSample();
   state.real = embeddedSet();
@@ -2364,6 +2648,7 @@ async function init() {
   if (activeCustom() && prefs.source !== "sample") src = "custom";
   useSource(src, { days: 30 });
   refreshFromServer();
+  setTimeout(() => { if (ytKey()) refreshUpdates({ silent: true }); }, 1200);
 }
 init();
 
